@@ -17,12 +17,12 @@ export const TruckAnimation: React.FC<TruckAnimationProps> = ({ trigger, onCompl
         className="absolute inset-0 bg-schneider-500 z-10"
         initial={{ x: '-100%' }}
         animate={{ x: ['-100%', '0%', '100%'] }}
-        transition={{ duration: 1.2, times: [0, 0.4, 1], ease: "easeInOut" }}
+        transition={{ duration: 1.5, times: [0, 0.4, 1], ease: "easeInOut" }}
         onAnimationComplete={onComplete}
       >
          {/* Speed Lines on the wipe */}
          <div className="absolute inset-0 opacity-30 w-full h-full bg-[url('https://www.transparenttextures.com/patterns/diagmonds-light.png')]"></div>
-         <div className="absolute top-1/2 left-10 text-9xl font-black text-schneider-900/20 whitespace-nowrap transform -translate-y-1/2 tracking-tighter">
+         <div className="absolute top-1/2 left-4 md:left-10 text-5xl md:text-9xl font-black text-schneider-900/20 whitespace-nowrap transform -translate-y-1/2 tracking-tighter">
              LOGISTICS IN MOTION // SUPPLY CHAIN OPTIMIZED
          </div>
       </motion.div>
@@ -30,11 +30,12 @@ export const TruckAnimation: React.FC<TruckAnimationProps> = ({ trigger, onCompl
       {/* The Futuristic Truck */}
       <motion.div
         className="absolute top-1/2 transform -translate-y-1/2 z-20"
-        initial={{ left: '-20%' }}
-        animate={{ left: '120%' }}
-        transition={{ duration: 1.2, ease: "easeInOut" }}
+        initial={{ left: '-100%' }}
+        animate={{ left: '150%' }}
+        transition={{ duration: 1.5, ease: "easeInOut" }}
       >
-        <div className="relative w-[600px] h-[200px] filter drop-shadow-[0_0_30px_rgba(61,205,88,0.8)]">
+        {/* Responsive Scale Wrapper: Scales down on mobile, full size on desktop */}
+        <div className="relative w-[600px] h-[200px] filter drop-shadow-[0_0_30px_rgba(61,205,88,0.8)] scale-[0.45] md:scale-100 origin-center">
           
           {/* Exhaust Fumes - Particles trailing */}
            <div className="absolute top-[-10px] left-[220px] z-0">

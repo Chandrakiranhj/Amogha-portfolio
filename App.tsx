@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { 
   LayoutDashboard, 
   Truck, 
@@ -16,9 +16,15 @@ import {
   Battery,
   BarChart3,
   Search,
-  ArrowRight
+  ArrowRight,
+  Server,
+  Database,
+  FileText,
+  CheckCircle2,
+  Terminal as TerminalIcon,
+  ScanLine
 } from 'lucide-react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useMotionValue, useTransform } from 'framer-motion';
 import { MapBackground } from './components/MapBackground';
 import { TruckAnimation } from './components/TruckAnimation';
 import { NAV_ITEMS, PROFILE_DATA } from './constants';
@@ -123,15 +129,16 @@ const MiniTruck = ({ direction = 'right', scale = 1 }: { direction: 'left' | 'ri
 // 1. Ambient Highway Trucks (Footer)
 const AmbientLogistics = () => {
   return (
-    <div className="absolute bottom-0 left-0 w-full h-32 overflow-hidden pointer-events-none z-10 border-t border-slate-800 bg-[#020617]">
+    // Adjusted height and bottom position for mobile to avoid overlap with mobile nav (16px)
+    <div className="absolute bottom-0 left-0 w-full h-48 md:h-32 overflow-hidden pointer-events-none z-10 border-t border-slate-800 bg-[#020617]">
       {/* Distance Fog / Horizon */}
       <div className="absolute inset-0 bg-gradient-to-t from-[#020617] via-transparent to-transparent z-20"></div>
       
       {/* Road Grid Floor for depth */}
       <div className="absolute inset-0 bg-[linear-gradient(0deg,transparent_24%,rgba(30,41,59,0.2)_25%,rgba(30,41,59,0.2)_26%,transparent_27%,transparent_74%,rgba(30,41,59,0.2)_75%,rgba(30,41,59,0.2)_76%,transparent_77%,transparent),linear-gradient(90deg,transparent_24%,rgba(30,41,59,0.2)_25%,rgba(30,41,59,0.2)_26%,transparent_27%,transparent_74%,rgba(30,41,59,0.2)_75%,rgba(30,41,59,0.2)_76%,transparent_77%,transparent)] bg-[length:60px_60px] perspective-[500px] opacity-30 transform rotate-x-12 origin-bottom"></div>
 
-      {/* Lane 1: Passing Lane (Fast, Far) */}
-      <div className="absolute bottom-16 w-full h-16 opacity-60 blur-[1px]">
+      {/* Lane 1: Passing Lane (Fast, Far) - Lifted for Mobile */}
+      <div className="absolute bottom-28 md:bottom-16 w-full h-16 opacity-60 blur-[1px]">
          <motion.div 
             className="absolute"
             initial={{ x: '-30vw' }}
@@ -142,11 +149,11 @@ const AmbientLogistics = () => {
          </motion.div>
       </div>
 
-      {/* Road Markings */}
-      <div className="absolute bottom-12 left-0 right-0 h-0 border-t-2 border-dashed border-slate-700/50 w-[200%] animate-road-scroll"></div>
+      {/* Road Markings - Lifted for Mobile */}
+      <div className="absolute bottom-24 md:bottom-12 left-0 right-0 h-0 border-t-2 border-dashed border-slate-700/50 w-[200%] animate-road-scroll"></div>
 
-      {/* Lane 2: Main Lane (Closer, Right to Left) */}
-      <div className="absolute bottom-5 w-full h-20">
+      {/* Lane 2: Main Lane (Closer, Right to Left) - Lifted to be visible above nav */}
+      <div className="absolute bottom-20 md:bottom-5 w-full h-20">
          <motion.div 
             className="absolute z-30"
             initial={{ x: '120vw' }}
@@ -158,133 +165,244 @@ const AmbientLogistics = () => {
       </div>
       
       {/* Foreground Occlusion/Vignette */}
-      <div className="absolute bottom-0 w-full h-8 bg-gradient-to-t from-[#020617] to-transparent z-40"></div>
+      <div className="absolute bottom-0 w-full h-16 bg-gradient-to-t from-[#020617] to-transparent z-40"></div>
     </div>
   );
 };
 
-// --- SECTIONS ---
+// --- VISUALIZATION COMPONENTS ---
 
-const DashboardSection = () => (
-  <div className="space-y-8 h-full flex flex-col justify-center">
-    {/* Hero ID Card */}
-    <motion.div 
-      initial={{ opacity: 0, scale: 0.95 }}
-      animate={{ opacity: 1, scale: 1 }}
-      className="glass-panel rounded-2xl p-8 relative overflow-hidden group"
-    >
-      <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-schneider-500 to-transparent opacity-50"></div>
-      <div className="absolute top-4 right-4 flex items-center gap-2">
-        <div className="w-2 h-2 bg-schneider-500 rounded-full animate-pulse"></div>
-        <span className="font-mono text-xs text-schneider-500">LIVE TRACKING</span>
-      </div>
-
-      <div className="flex flex-col md:flex-row items-start md:items-center gap-8 z-10 relative">
-        <div className="w-32 h-32 rounded-full border-4 border-slate-800 relative overflow-hidden shadow-[0_0_30px_rgba(61,205,88,0.3)]">
-             <img 
-               src="https://ui-avatars.com/api/?name=Amoghavarsha+N&background=0f172a&color=3dcd58&size=256" 
-               alt="Profile" 
-               className="w-full h-full object-cover"
-             />
-             <div className="absolute inset-0 bg-gradient-to-t from-schneider-900/50 to-transparent"></div>
-             <div className="absolute bottom-0 w-full h-1 bg-schneider-500 animate-pulse"></div>
-        </div>
-
-        <div className="flex-1">
-           <h1 className="text-5xl md:text-6xl font-bold font-sans text-white tracking-tight mb-2 drop-shadow-lg">
-             {PROFILE_DATA.name.split(' ')[0]}
-             <span className="text-schneider-500">{PROFILE_DATA.name.split(' ')[1]}</span>
-           </h1>
-           <div className="flex flex-wrap items-center gap-3 mb-4">
-             <span className="px-3 py-1 bg-schneider-500/10 border border-schneider-500/30 rounded text-schneider-500 font-mono text-sm">
-               {PROFILE_DATA.headline.split('|')[0]}
-             </span>
-             <span className="px-3 py-1 bg-slate-800/50 border border-slate-700 rounded text-slate-400 font-mono text-sm">
-               Supply Chain Application Engineer
-             </span>
-           </div>
-           
-           <div className="flex gap-4">
-              <button className="bg-schneider-600 hover:bg-schneider-500 text-white px-6 py-2 rounded-sm font-bold skew-x-[-10deg] transition-all hover:shadow-[0_0_20px_rgba(61,205,88,0.4)] flex items-center gap-2">
-                <span className="skew-x-[10deg] flex items-center gap-2"><Linkedin size={18} /> CONNECT</span>
-              </button>
-              <button className="bg-transparent border border-slate-500 hover:border-schneider-500 text-slate-300 hover:text-white px-6 py-2 rounded-sm skew-x-[-10deg] transition-all flex items-center gap-2">
-                 <span className="skew-x-[10deg] flex items-center gap-2"><Mail size={18} /> MESSAGE</span>
-              </button>
-           </div>
-        </div>
-      </div>
-
-      {/* Background Deco */}
-      <div className="absolute -bottom-10 -right-10 text-9xl font-black text-slate-800/30 font-sans pointer-events-none select-none">
-        SCM
-      </div>
-    </motion.div>
-
-    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-       {/* KPI Widget */}
-       <motion.div 
-         initial={{ y: 20, opacity: 0 }}
-         animate={{ y: 0, opacity: 1 }}
-         transition={{ delay: 0.2 }}
-         className="glass-panel p-6 rounded-xl border-l-4 border-schneider-500"
-       >
-          <div className="flex justify-between items-start mb-4">
-            <h3 className="font-mono text-slate-400 text-xs">TOTAL EXPERIENCE</h3>
-            <Activity size={16} className="text-schneider-500" />
-          </div>
-          <div className="text-4xl font-bold font-sans">3<span className="text-xl text-slate-500">Yrs</span></div>
-          <div className="mt-2 h-1 w-full bg-slate-800 rounded-full overflow-hidden">
-             <div className="h-full bg-schneider-500 w-[70%]"></div>
-          </div>
-       </motion.div>
-
-       {/* KPI Widget */}
-       <motion.div 
-         initial={{ y: 20, opacity: 0 }}
-         animate={{ y: 0, opacity: 1 }}
-         transition={{ delay: 0.3 }}
-         className="glass-panel p-6 rounded-xl border-l-4 border-blue-500"
-       >
-          <div className="flex justify-between items-start mb-4">
-            <h3 className="font-mono text-slate-400 text-xs">PROJECTS DELIVERED</h3>
-            <Box size={16} className="text-blue-500" />
-          </div>
-          <div className="text-4xl font-bold font-sans">12<span className="text-xl text-slate-500">+</span></div>
-          <div className="mt-2 h-1 w-full bg-slate-800 rounded-full overflow-hidden">
-             <div className="h-full bg-blue-500 w-[85%]"></div>
-          </div>
-       </motion.div>
-
-       {/* About Widget */}
-       <motion.div 
-         initial={{ y: 20, opacity: 0 }}
-         animate={{ y: 0, opacity: 1 }}
-         transition={{ delay: 0.4 }}
-         className="col-span-1 md:col-span-3 glass-panel p-6 rounded-xl"
-       >
-         <div className="flex items-center gap-2 mb-4">
-            <Search size={16} className="text-schneider-500" />
-            <h3 className="font-mono text-sm text-slate-300 uppercase tracking-wider">Manifest Details</h3>
+const SupplyChainFlow = () => (
+  <div className="w-full h-24 bg-slate-900/50 rounded border border-slate-800 relative overflow-hidden flex items-center justify-around px-4">
+     <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/carbon-fibre.png')] opacity-20"></div>
+     
+     {[
+       { icon: Globe, label: "Source" },
+       { icon: Box, label: "Warehouse" },
+       { icon: Truck, label: "Transit" },
+       { icon: PackageCheck, label: "Delivery" }
+     ].map((step, idx) => (
+       <div key={idx} className="relative z-10 flex flex-col items-center gap-2">
+         <div className={`w-10 h-10 rounded-full flex items-center justify-center border-2 ${idx === 2 ? 'border-schneider-500 bg-schneider-500/10 shadow-[0_0_15px_#3dcd58]' : 'border-slate-600 bg-slate-800'}`}>
+           <step.icon size={18} className={idx === 2 ? 'text-schneider-500' : 'text-slate-400'} />
          </div>
-         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {PROFILE_DATA.about.map((item, i) => (
-               <div key={i} className="flex items-start gap-3 bg-slate-900/50 p-3 rounded border border-slate-800 hover:border-schneider-500/50 transition-colors">
-                  <div className="mt-1 w-1.5 h-1.5 bg-schneider-500 rounded-full shadow-[0_0_5px_#3dcd58]"></div>
-                  <p className="text-sm text-slate-300 font-mono leading-relaxed">{item}</p>
-               </div>
-            ))}
-         </div>
-       </motion.div>
-    </div>
+         <span className="text-[10px] font-mono uppercase text-slate-500">{step.label}</span>
+       </div>
+     ))}
+
+     {/* Connecting Line */}
+     <div className="absolute top-1/2 left-10 right-10 h-[2px] bg-slate-700 -translate-y-4 z-0">
+       <motion.div 
+         className="w-full h-full bg-gradient-to-r from-transparent via-schneider-500 to-transparent"
+         animate={{ x: ['-100%', '100%'] }}
+         transition={{ duration: 2, repeat: Infinity, ease: "linear" }}
+       />
+     </div>
   </div>
 );
 
+const TerminalLog = () => {
+  const [lines, setLines] = useState<string[]>([]);
+  const logs = [
+    "INITIALIZING SUPPLY CHAIN PROTOCOLS...",
+    "CONNECTING TO GLOBAL TRADE NETWORK...",
+    "OPTIMIZING LOGISTICS ROUTING...",
+    "DATA STREAM: ESTABLISHED",
+    "USER: AMOGHAVARSHA DETECTED",
+    "ACCESS LEVEL: ADMINISTRATOR"
+  ];
+
+  useEffect(() => {
+    let currentIndex = 0;
+    const interval = setInterval(() => {
+      if (currentIndex < logs.length) {
+        setLines(prev => [...prev, logs[currentIndex]]);
+        currentIndex++;
+      } else {
+        clearInterval(interval);
+      }
+    }, 800);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <div className="font-mono text-xs text-schneider-500/80 space-y-1 p-4 bg-black/40 rounded border border-slate-800 h-32 overflow-hidden">
+      {lines.map((line, i) => (
+        <div key={i} className="flex gap-2">
+          <span className="opacity-50">{`>0${i+1}`}</span>
+          <motion.span initial={{ opacity: 0 }} animate={{ opacity: 1 }}>{line}</motion.span>
+        </div>
+      ))}
+      <motion.div 
+        animate={{ opacity: [0, 1, 0] }} 
+        transition={{ repeat: Infinity, duration: 0.8 }}
+        className="w-2 h-4 bg-schneider-500 inline-block"
+      />
+    </div>
+  );
+}
+
+// --- SECTIONS ---
+
+const DashboardSection = () => {
+  const x = useMotionValue(0);
+  const y = useMotionValue(0);
+  const rotateX = useTransform(y, [-100, 100], [5, -5]);
+  const rotateY = useTransform(x, [-100, 100], [-5, 5]);
+
+  return (
+    <div className="space-y-8 w-full flex flex-col md:min-h-full md:justify-center pt-4 pb-10 md:py-0">
+      {/* Hero ID Card - 3D Tilt Effect */}
+      <motion.div 
+        style={{ rotateX, rotateY, perspective: 1000 }}
+        onMouseMove={(e) => {
+          const rect = e.currentTarget.getBoundingClientRect();
+          x.set(e.clientX - rect.left - rect.width / 2);
+          y.set(e.clientY - rect.top - rect.height / 2);
+        }}
+        onMouseLeave={() => { x.set(0); y.set(0); }}
+        className="glass-panel rounded-2xl p-6 md:p-8 relative overflow-hidden group transform-style-preserve-3d transition-transform ease-out duration-200"
+      >
+        {/* Holographic Scan Overlay */}
+        <div className="absolute inset-0 pointer-events-none overflow-hidden rounded-2xl z-20 opacity-30">
+           <motion.div className="w-full h-2 bg-schneider-500 shadow-[0_0_20px_#3dcd58]" animate={{ top: ['-10%', '110%'] }} transition={{ duration: 3, repeat: Infinity, ease: "linear" }} style={{ position: 'absolute' }} />
+        </div>
+        
+        <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-transparent via-schneider-500 to-transparent opacity-50"></div>
+        <div className="absolute top-4 right-4 flex items-center gap-2">
+          <div className="w-2 h-2 bg-schneider-500 rounded-full animate-pulse"></div>
+          <span className="font-mono text-xs text-schneider-500">LIVE TRACKING</span>
+        </div>
+  
+        <div className="flex flex-col items-center md:items-center md:flex-row gap-6 md:gap-8 z-10 relative">
+          {/* Holographic Profile Container */}
+          <div className="w-32 h-32 md:w-40 md:h-40 relative shrink-0 group-hover:scale-105 transition-transform">
+               {/* Rotating Ring */}
+               <div className="absolute inset-0 border-2 border-dashed border-schneider-500/30 rounded-full animate-[spin_10s_linear_infinite]"></div>
+               <div className="absolute inset-2 border border-schneider-500/50 rounded-full"></div>
+               
+               <div className="absolute inset-4 rounded-full overflow-hidden border-2 border-slate-800 shadow-[0_0_30px_rgba(61,205,88,0.3)] bg-slate-900">
+                 <img 
+                   src="https://ui-avatars.com/api/?name=Amoghavarsha+N&background=0f172a&color=3dcd58&size=256" 
+                   alt="Profile" 
+                   className="w-full h-full object-cover opacity-90 hover:opacity-100 transition-opacity"
+                 />
+                 {/* Scanline overlay on image */}
+                 <div className="absolute inset-0 bg-[linear-gradient(rgba(18,16,16,0)_50%,rgba(0,0,0,0.25)_50%),linear-gradient(90deg,rgba(255,0,0,0.06),rgba(0,255,0,0.02),rgba(0,0,255,0.06))] bg-[length:100%_2px,3px_100%] pointer-events-none"></div>
+               </div>
+               
+               <div className="absolute bottom-0 left-1/2 -translate-x-1/2 bg-black/80 border border-schneider-500/50 text-schneider-500 text-[10px] px-2 py-0.5 rounded font-mono">
+                 IMG_8842.RAW
+               </div>
+          </div>
+  
+          <div className="flex-1 text-center md:text-left">
+             <h1 className="text-4xl md:text-6xl font-black font-sans text-white tracking-tighter mb-2 drop-shadow-lg">
+               {PROFILE_DATA.name.split(' ')[0]}
+               <span className="text-transparent bg-clip-text bg-gradient-to-r from-schneider-400 to-schneider-600 block md:inline md:ml-2">{PROFILE_DATA.name.split(' ')[1]}</span>
+             </h1>
+             <div className="flex flex-wrap justify-center md:justify-start items-center gap-3 mb-6">
+               <span className="px-3 py-1 bg-schneider-500/10 border border-schneider-500/30 rounded text-schneider-500 font-mono text-xs md:text-sm flex items-center gap-2">
+                 <Cpu size={12} /> {PROFILE_DATA.headline.split('|')[0]}
+               </span>
+               <span className="px-3 py-1 bg-slate-800/50 border border-slate-700 rounded text-slate-400 font-mono text-xs md:text-sm">
+                 Supply Chain Engineer
+               </span>
+             </div>
+             
+             <div className="flex justify-center md:justify-start gap-4">
+                <button className="bg-schneider-600 hover:bg-schneider-500 text-white px-8 py-3 rounded-sm font-bold skew-x-[-10deg] transition-all hover:shadow-[0_0_20px_rgba(61,205,88,0.6)] flex items-center gap-2 text-sm md:text-base group">
+                  <span className="skew-x-[10deg] flex items-center gap-2">
+                    <Linkedin size={18} className="group-hover:animate-bounce" /> 
+                    INITIATE LINK
+                  </span>
+                </button>
+                <button className="bg-transparent border border-slate-500 hover:border-schneider-500 text-slate-300 hover:text-white px-8 py-3 rounded-sm skew-x-[-10deg] transition-all flex items-center gap-2 text-sm md:text-base group">
+                   <span className="skew-x-[10deg] flex items-center gap-2">
+                     <Mail size={18} className="group-hover:rotate-12 transition-transform" /> 
+                     TRANSMIT MSG
+                   </span>
+                </button>
+             </div>
+          </div>
+        </div>
+  
+        {/* Background Deco */}
+        <div className="absolute -bottom-10 -right-10 text-9xl font-black text-slate-800/30 font-barcode pointer-events-none select-none opacity-20">
+          SCHNEIDER
+        </div>
+      </motion.div>
+  
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 md:gap-6">
+         {/* KPI Widget - Gauge Style */}
+         <motion.div 
+           initial={{ y: 20, opacity: 0 }}
+           animate={{ y: 0, opacity: 1 }}
+           transition={{ delay: 0.2 }}
+           className="glass-panel p-6 rounded-xl border-t-4 border-schneider-500 relative overflow-hidden"
+         >
+            <div className="absolute top-2 right-2 text-schneider-500 opacity-20"><Activity size={40} /></div>
+            <h3 className="font-mono text-slate-400 text-xs mb-2">TOTAL EXPERIENCE</h3>
+            <div className="flex items-end gap-2">
+              <span className="text-5xl font-black text-white">3</span>
+              <span className="text-xl font-mono text-schneider-500 mb-2">YRS</span>
+            </div>
+            <div className="mt-4 flex gap-1">
+              {[1,2,3].map(i => <div key={i} className="h-2 flex-1 bg-schneider-500 rounded-sm shadow-[0_0_5px_#3dcd58]"></div>)}
+              {[1,2,3,4,5,6,7].map(i => <div key={i} className="h-2 flex-1 bg-slate-800 rounded-sm"></div>)}
+            </div>
+         </motion.div>
+  
+         {/* KPI Widget - Projects */}
+         <motion.div 
+           initial={{ y: 20, opacity: 0 }}
+           animate={{ y: 0, opacity: 1 }}
+           transition={{ delay: 0.3 }}
+           className="glass-panel p-6 rounded-xl border-t-4 border-blue-500 relative overflow-hidden"
+         >
+            <div className="absolute top-2 right-2 text-blue-500 opacity-20"><Box size={40} /></div>
+            <h3 className="font-mono text-slate-400 text-xs mb-2">PROJECTS DEPLOYED</h3>
+            <div className="flex items-end gap-2">
+              <span className="text-5xl font-black text-white">12</span>
+              <span className="text-xl font-mono text-blue-500 mb-2">+</span>
+            </div>
+            <div className="mt-4 text-xs font-mono text-slate-400 flex items-center gap-2">
+               <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></span> SYSTEM OPTIMAL
+            </div>
+         </motion.div>
+  
+         {/* About Terminal */}
+         <motion.div 
+           initial={{ y: 20, opacity: 0 }}
+           animate={{ y: 0, opacity: 1 }}
+           transition={{ delay: 0.4 }}
+           className="col-span-1 md:col-span-3 glass-panel p-6 rounded-xl flex flex-col md:flex-row gap-6"
+         >
+           <div className="flex-1">
+              <div className="flex items-center gap-2 mb-4 border-b border-slate-800 pb-2">
+                 <TerminalIcon size={16} className="text-schneider-500" />
+                 <h3 className="font-mono text-sm text-white font-bold">MISSION CONTROL LOG</h3>
+              </div>
+              <TerminalLog />
+           </div>
+           <div className="flex-1 flex flex-col justify-center gap-4">
+              <div className="text-xs font-mono text-slate-500 mb-1">SUPPLY CHAIN VISUALIZATION</div>
+              <SupplyChainFlow />
+           </div>
+         </motion.div>
+      </div>
+    </div>
+  );
+};
+
 const ExperienceSection = () => (
-  <div className="relative pl-4 md:pl-0">
-    {/* Timeline Line */}
-    <div className="absolute left-4 md:left-8 top-0 bottom-0 w-1 bg-slate-800"></div>
-    <div className="absolute left-4 md:left-8 top-0 bottom-0 w-1 bg-schneider-500/30 blur-[2px]"></div>
+  <div className="relative pl-2 md:pl-0">
+    {/* Conveyor Belt Timeline */}
+    <div className="absolute left-2 md:left-8 top-0 bottom-0 w-16 overflow-hidden pointer-events-none">
+        {/* Moving Belt Pattern */}
+        <div className="absolute left-[22px] top-0 w-2 h-[200%] bg-[repeating-linear-gradient(0deg,transparent,transparent_10px,#334155_10px,#334155_20px)] animate-conveyor opacity-50"></div>
+        <div className="absolute left-[26px] top-0 bottom-0 w-[2px] bg-schneider-500/30"></div>
+    </div>
 
     <div className="space-y-12 py-4">
       {PROFILE_DATA.experiences.map((exp, index) => (
@@ -293,47 +411,69 @@ const ExperienceSection = () => (
           initial={{ x: -50, opacity: 0 }}
           animate={{ x: 0, opacity: 1 }}
           transition={{ delay: index * 0.15 }}
-          className="relative pl-12 md:pl-20 group"
+          className="relative pl-12 md:pl-24 group"
         >
-          {/* Timeline Node */}
-          <div className="absolute left-[11px] md:left-[27px] top-6 w-6 h-6 bg-slate-950 border-2 border-schneider-500 rounded-full z-10 flex items-center justify-center group-hover:scale-125 transition-transform duration-300 shadow-[0_0_15px_rgba(61,205,88,0.5)]">
-             <div className="w-2 h-2 bg-schneider-500 rounded-full animate-pulse"></div>
+          {/* Timeline Node - Status Indicator */}
+          <div className="absolute left-[16px] md:left-[21px] top-8 w-8 h-8 bg-slate-950 border border-slate-700 rounded-sm z-10 flex items-center justify-center shadow-lg group-hover:border-schneider-500 transition-colors">
+             {index === 0 ? (
+                <div className="w-4 h-4 bg-schneider-500 animate-pulse shadow-[0_0_10px_#3dcd58]"></div>
+             ) : (
+                <div className="w-4 h-4 bg-slate-700 rounded-full"></div>
+             )}
           </div>
           
-          {/* Connection Line Horizontal */}
-          <div className="absolute left-[30px] top-9 w-8 md:w-12 h-0.5 bg-schneider-500/50"></div>
+          {/* Connecting Arm */}
+          <div className="absolute left-[40px] md:left-[45px] top-12 w-6 md:w-16 h-[2px] bg-slate-700 group-hover:bg-schneider-500 transition-colors"></div>
 
-          <div className="glass-panel p-6 rounded-lg border-l-4 border-l-transparent hover:border-l-schneider-500 transition-all holo-card relative overflow-hidden">
-            {/* Background Texture */}
-            <div className="absolute inset-0 bg-[url('https://www.transparenttextures.com/patterns/diagmonds-light.png')] opacity-5 pointer-events-none"></div>
+          {/* Manifest Card */}
+          <div className="bg-slate-900/80 backdrop-blur-md border border-slate-700 p-0 rounded-sm relative overflow-hidden group-hover:border-schneider-500/50 transition-all duration-300 hover:shadow-[0_0_30px_rgba(61,205,88,0.1)]">
+            {/* Perforated Edge Effect */}
+            <div className="absolute left-0 top-0 bottom-0 w-4 border-r-2 border-dashed border-slate-800 bg-slate-950/50"></div>
+            
+            {/* Card Content */}
+            <div className="pl-8 p-6 relative">
+                {/* Top Metadata Bar */}
+                <div className="flex flex-wrap justify-between items-start gap-4 mb-4 border-b border-slate-800 pb-4">
+                   <div>
+                      <h3 className="text-2xl font-bold text-white font-sans tracking-tight">{exp.role}</h3>
+                      <div className="flex items-center gap-2 text-schneider-400 font-mono text-sm mt-1">
+                        <Anchor size={14} /> {exp.company.toUpperCase()}
+                      </div>
+                   </div>
+                   <div className="text-right">
+                      <div className="font-barcode text-4xl text-slate-600 opacity-50 leading-none">
+                        {exp.id}
+                      </div>
+                      <div className={`text-[10px] font-mono uppercase px-2 py-1 rounded mt-1 inline-block ${index === 0 ? 'bg-schneider-500 text-slate-900 font-bold animate-pulse' : 'bg-slate-800 text-slate-400'}`}>
+                        {index === 0 ? 'STATUS: IN TRANSIT' : 'STATUS: DELIVERED'}
+                      </div>
+                   </div>
+                </div>
 
-            <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-4 gap-2 relative z-10">
-               <div>
-                  <h3 className="text-2xl font-bold text-white font-sans">{exp.role}</h3>
-                  <div className="flex items-center gap-2 text-schneider-400 font-mono text-sm mt-1">
-                    <Anchor size={14} /> {exp.company}
-                  </div>
-               </div>
-               <div className="flex flex-col items-end">
-                  <span className="px-3 py-1 bg-schneider-900/50 text-schneider-500 border border-schneider-500/20 rounded font-mono text-xs whitespace-nowrap">
-                    {exp.duration}
-                  </span>
-                  <span className="text-xs text-slate-500 mt-1 flex items-center gap-1">
-                    <MapPin size={10} /> {exp.location}
-                  </span>
-               </div>
-            </div>
-
-            <p className="text-slate-300 text-sm mb-4 font-mono leading-relaxed max-w-3xl">
-              {exp.description}
-            </p>
-
-            <div className="flex flex-wrap gap-2">
-              {exp.skills.map(skill => (
-                <span key={skill} className="px-2 py-1 bg-slate-800 border border-slate-700 rounded text-xs text-slate-400 font-mono hover:text-white hover:border-schneider-500 transition-colors cursor-default">
-                  #{skill}
-                </span>
-              ))}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                   <div className="md:col-span-2">
+                      <h4 className="text-xs font-mono text-slate-500 mb-2 uppercase">Manifest Description</h4>
+                      <p className="text-slate-300 text-sm leading-relaxed border-l-2 border-slate-700 pl-4">
+                        {exp.description}
+                      </p>
+                   </div>
+                   <div className="bg-slate-950/50 p-4 rounded border border-slate-800">
+                      <h4 className="text-xs font-mono text-slate-500 mb-2 uppercase">Cargo / Skills</h4>
+                      <div className="flex flex-wrap gap-2">
+                        {exp.skills.map(skill => (
+                          <span key={skill} className="text-[10px] px-2 py-1 bg-slate-800 text-slate-300 font-mono border border-slate-700">
+                            {skill}
+                          </span>
+                        ))}
+                      </div>
+                   </div>
+                </div>
+                
+                {/* Footer Data */}
+                <div className="mt-4 pt-4 border-t border-slate-800 flex justify-between items-center text-xs font-mono text-slate-500">
+                   <div className="flex items-center gap-2"><MapPin size={12} /> {exp.location}</div>
+                   <div>DURATION: {exp.duration}</div>
+                </div>
             </div>
           </div>
         </motion.div>
@@ -343,129 +483,183 @@ const ExperienceSection = () => (
 );
 
 const EducationSection = () => (
-  <div className="grid grid-cols-1 gap-6">
+  <div className="grid grid-cols-1 gap-8">
      <div className="flex items-center gap-4 mb-4">
         <div className="h-[1px] bg-slate-700 flex-1"></div>
-        <h2 className="text-slate-500 font-mono text-sm tracking-[0.3em]">ACADEMIC CREDENTIALS</h2>
+        <h2 className="text-slate-500 font-mono text-xs md:text-sm tracking-[0.3em]">ENGINEERING BLUEPRINTS & CERTIFICATIONS</h2>
         <div className="h-[1px] bg-slate-700 flex-1"></div>
      </div>
 
      {PROFILE_DATA.education.map((edu, index) => (
        <motion.div
          key={edu.id}
-         initial={{ y: 20, opacity: 0 }}
-         animate={{ y: 0, opacity: 1 }}
+         initial={{ scale: 0.95, opacity: 0 }}
+         animate={{ scale: 1, opacity: 1 }}
          transition={{ delay: index * 0.2 }}
-         className="glass-panel p-0 rounded-lg overflow-hidden flex flex-col md:flex-row items-stretch holo-card"
+         className="bg-[#0f172a] border border-slate-600 p-1 relative overflow-hidden group"
        >
-          <div className="w-full md:w-32 bg-gradient-to-br from-slate-800 to-slate-900 flex items-center justify-center p-4 border-r border-slate-700 relative">
-             {/* Decorative Corner */}
-             <div className="absolute top-0 left-0 w-0 h-0 border-t-[30px] border-t-schneider-500 border-r-[30px] border-r-transparent opacity-50"></div>
-             <GraduationCap size={40} className="text-slate-500" />
-             <div className="absolute bottom-2 text-[10px] font-mono text-slate-600">{edu.year}</div>
-          </div>
+          {/* Blueprint Grid Background */}
+          <div className="absolute inset-0 bg-blueprint opacity-20 pointer-events-none"></div>
           
-          <div className="p-6 flex-1 flex flex-col justify-center">
-             <h3 className="text-xl font-bold text-white mb-1">{edu.institution}</h3>
-             <div className="text-schneider-500 font-mono text-sm mb-2 border-b border-slate-800 pb-2 inline-block">
-               {edu.degree}
+          <div className="border border-dashed border-slate-500 p-6 relative z-10 flex flex-col md:flex-row gap-6 items-center">
+             {/* Technical Drawing of Cap */}
+             <div className="w-24 h-24 border border-slate-500 flex items-center justify-center bg-slate-900/50 relative shrink-0">
+                <GraduationCap size={40} className="text-slate-400 stroke-[1]" />
+                <div className="absolute top-0 left-0 text-[8px] font-mono text-slate-500 p-1">FIG. 1A</div>
+                
+                {/* Measurement Lines */}
+                <div className="absolute -right-2 top-0 bottom-0 w-[1px] bg-slate-600 flex flex-col justify-between items-center">
+                   <div className="w-2 h-[1px] bg-slate-600"></div>
+                   <div className="w-2 h-[1px] bg-slate-600"></div>
+                </div>
              </div>
-             <p className="text-xs text-slate-500 font-mono mt-2">
-               STATUS: <span className="text-green-500">VERIFIED</span> // ID: {edu.id}
-             </p>
+
+             <div className="flex-1 text-center md:text-left">
+                 <div className="text-xs font-mono text-schneider-500 mb-1">CERTIFICATE OF ORIGIN // {edu.id}</div>
+                 <h3 className="text-xl md:text-2xl font-bold text-white font-sans uppercase tracking-wider">{edu.institution}</h3>
+                 <div className="text-slate-400 font-mono text-sm mt-2 border-t border-slate-700 pt-2 inline-block">
+                    {edu.degree}
+                 </div>
+             </div>
+
+             <div className="text-right hidden md:block">
+                <div className="w-24 h-24 border-2 border-schneider-500 rounded-full flex items-center justify-center opacity-50 rotate-[-15deg] group-hover:opacity-100 group-hover:rotate-0 transition-all duration-500">
+                    <div className="text-center">
+                       <div className="text-[10px] text-schneider-500 font-bold">VERIFIED</div>
+                       <div className="text-xl font-black text-schneider-500">{edu.year.split(' - ')[1]}</div>
+                    </div>
+                </div>
+             </div>
           </div>
+
+          {/* Corner Markers */}
+          <div className="absolute top-0 left-0 w-4 h-4 border-t-2 border-l-2 border-white"></div>
+          <div className="absolute top-0 right-0 w-4 h-4 border-t-2 border-r-2 border-white"></div>
+          <div className="absolute bottom-0 left-0 w-4 h-4 border-b-2 border-l-2 border-white"></div>
+          <div className="absolute bottom-0 right-0 w-4 h-4 border-b-2 border-r-2 border-white"></div>
        </motion.div>
      ))}
   </div>
 );
+
+// 3D Isometric Skill Cube
+const IsometricContainer: React.FC<{ name: string, level: number, index: number }> = ({ name, level, index }) => {
+  return (
+    <div className="relative w-32 h-32 md:w-40 md:h-40 perspective-1000 group mx-auto" style={{ perspective: '1000px' }}>
+       <div className="w-full h-full relative preserve-3d transition-transform duration-500 ease-out group-hover:scale-110" 
+            style={{ transformStyle: 'preserve-3d', transform: 'rotateX(60deg) rotateY(0deg) rotateZ(-45deg)' }}>
+          
+          {/* Shadow */}
+          <div className="absolute inset-0 bg-black/50 blur-md transform translate-z-[-20px] scale-90"></div>
+
+          {/* Base */}
+          <div className="absolute inset-0 bg-slate-800 border border-slate-600"></div>
+
+          {/* The Skill Bar (3D Extrusion) - Height depends on level */}
+          <motion.div 
+            initial={{ translateZ: 0 }}
+            animate={{ translateZ: level }} // Scale z-height based on level
+            transition={{ duration: 1, delay: index * 0.1, type: "spring" }}
+            className="absolute inset-2 preserve-3d"
+            style={{ transformStyle: 'preserve-3d' }}
+          >
+              {/* Top Face */}
+              <div className="absolute inset-0 bg-schneider-500/20 border border-schneider-500 flex items-center justify-center" 
+                   style={{ transform: `translateZ(${level}px)` }}>
+                  <span className="text-white font-black text-lg transform rotate-45 opacity-0 group-hover:opacity-100 transition-opacity">
+                    {level}%
+                  </span>
+              </div>
+
+              {/* Side Face 1 (Right) */}
+              <div className="absolute top-0 right-0 h-full bg-schneider-600/80 origin-right"
+                   style={{ width: `${level}px`, transform: 'rotateY(90deg)' }}>
+              </div>
+
+              {/* Side Face 2 (Front) */}
+              <div className="absolute bottom-0 left-0 w-full bg-schneider-500/80 origin-bottom"
+                   style={{ height: `${level}px`, transform: 'rotateX(90deg)' }}>
+                  {/* Container Ribs Pattern */}
+                  <div className="w-full h-full bg-[repeating-linear-gradient(90deg,transparent,transparent_4px,rgba(0,0,0,0.2)_5px)]"></div>
+              </div>
+          </motion.div>
+
+          {/* Label floating above */}
+          <div className="absolute -top-10 left-1/2 -translate-x-1/2 text-center whitespace-nowrap transform rotateX(-60deg) rotateZ(45deg) translateZ(100px)">
+             <div className="bg-slate-900/90 text-white text-xs px-2 py-1 border border-slate-700 rounded font-mono">
+                {name}
+             </div>
+          </div>
+       </div>
+    </div>
+  )
+}
 
 const SkillsSection = () => {
   const technicalSkills = PROFILE_DATA.skills.filter(s => s.category === 'Technical');
   const domainSkills = PROFILE_DATA.skills.filter(s => s.category === 'Domain');
 
   return (
-    <div className="space-y-8">
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-        
-        {/* Technical Inventory */}
-        <motion.div 
-          initial={{ x: -20, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          className="glass-panel p-6 rounded-xl"
-        >
-          <div className="flex items-center gap-3 mb-6 border-b border-slate-700 pb-3">
-             <Cpu className="text-schneider-500" />
-             <h3 className="font-sans font-bold text-xl text-white">TECHNICAL INVENTORY</h3>
-          </div>
-          <div className="space-y-6">
-             {technicalSkills.map((skill, idx) => (
-               <div key={skill.name}>
-                 <div className="flex justify-between text-sm mb-1">
-                   <span className="font-mono text-slate-300">{skill.name}</span>
-                   <span className="font-mono text-schneider-500">{skill.level}%</span>
-                 </div>
-                 {/* Custom Bar */}
-                 <div className="h-3 bg-slate-900 rounded-sm border border-slate-700 p-[1px] relative overflow-hidden">
-                    {/* Grid background for bar */}
-                    <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSI0IiBoZWlnaHQ9IjQiPgo8cmVjdCB3aWR0aD0iNCIgaGVpZ2h0PSI0IiBmaWxsPSIjMzM0MTU1IiBmaWxsLW9wYWNpdHk9IjAuMiIvPgo8L3N2Zz4=')]"></div>
-                    <motion.div 
-                      initial={{ width: 0 }}
-                      animate={{ width: `${skill.level}%` }}
-                      transition={{ duration: 1.5, delay: 0.2 + (idx * 0.1), ease: "easeOut" }}
-                      className="h-full bg-gradient-to-r from-schneider-600 to-schneider-400 shadow-[0_0_10px_rgba(61,205,88,0.5)] relative"
-                    >
-                      <div className="absolute right-0 top-0 bottom-0 w-[1px] bg-white opacity-50"></div>
-                    </motion.div>
-                 </div>
-               </div>
-             ))}
-          </div>
-        </motion.div>
+    <div className="space-y-12">
+      {/* Section 1: Technical Inventory (3D Isometric) */}
+      <div>
+         <div className="flex items-center gap-3 mb-8 border-b border-slate-700 pb-3">
+            <Server className="text-schneider-500" />
+            <h3 className="font-sans font-bold text-lg md:text-xl text-white">TECHNICAL INVENTORY BAY</h3>
+         </div>
+         
+         <div className="grid grid-cols-2 md:grid-cols-4 gap-y-12 gap-x-4 py-10 perspective-1000">
+            {technicalSkills.map((skill, idx) => (
+               <IsometricContainer key={skill.name} name={skill.name} level={skill.level} index={idx} />
+            ))}
+         </div>
+      </div>
 
-        {/* Domain Knowledge */}
-        <motion.div 
-          initial={{ x: 20, opacity: 0 }}
-          animate={{ x: 0, opacity: 1 }}
-          className="glass-panel p-6 rounded-xl"
-        >
-          <div className="flex items-center gap-3 mb-6 border-b border-slate-700 pb-3">
-             <Globe className="text-blue-500" />
-             <h3 className="font-sans font-bold text-xl text-white">DOMAIN EXPERTISE</h3>
-          </div>
-          <div className="grid grid-cols-2 gap-4">
-             {domainSkills.map((skill, idx) => (
-               <motion.div
-                 key={skill.name}
-                 initial={{ scale: 0.8, opacity: 0 }}
-                 animate={{ scale: 1, opacity: 1 }}
-                 transition={{ delay: 0.5 + (idx * 0.1) }}
-                 className="bg-slate-900/50 border border-slate-700 p-4 rounded flex flex-col items-center justify-center text-center hover:border-blue-500 hover:shadow-[0_0_15px_rgba(59,130,246,0.3)] transition-all group relative overflow-hidden"
-               >
-                  <div className="absolute inset-0 bg-blue-500/5 transform scale-y-0 group-hover:scale-y-100 transition-transform origin-bottom"></div>
-                  
-                  {/* Circular Progress - Simplified CSS */}
-                  <div className="relative w-16 h-16 mb-2 flex items-center justify-center">
-                     <svg className="w-full h-full transform -rotate-90">
-                       <circle cx="32" cy="32" r="28" stroke="#1e293b" strokeWidth="4" fill="none" />
-                       <motion.circle 
-                         cx="32" cy="32" r="28" 
-                         stroke="#3b82f6" 
-                         strokeWidth="4" 
-                         fill="none" 
-                         strokeDasharray={175}
-                         strokeDashoffset={175}
-                         animate={{ strokeDashoffset: 175 - (175 * skill.level / 100) }}
-                         transition={{ duration: 1.5, delay: 0.8 }}
-                       />
-                     </svg>
-                     <span className="absolute text-xs font-bold text-blue-400">{skill.level}%</span>
-                  </div>
-                  <span className="text-sm font-mono text-slate-300 z-10">{skill.name}</span>
-               </motion.div>
-             ))}
-          </div>
-        </motion.div>
-
+      {/* Section 2: Domain Knowledge (Data Cards) */}
+      <div>
+         <div className="flex items-center gap-3 mb-8 border-b border-slate-700 pb-3">
+            <Database className="text-blue-500" />
+            <h3 className="font-sans font-bold text-lg md:text-xl text-white">DOMAIN EXPERTISE DATABASE</h3>
+         </div>
+         
+         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+            {domainSkills.map((skill, idx) => (
+              <motion.div 
+                key={skill.name}
+                initial={{ y: 20, opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                transition={{ delay: 0.4 + (idx * 0.1) }}
+                className="bg-slate-900 border border-slate-800 p-6 rounded relative overflow-hidden group hover:border-blue-500 transition-colors"
+              >
+                 <div className="absolute top-0 right-0 p-2 opacity-10 group-hover:opacity-30 transition-opacity">
+                    <FileText size={60} />
+                 </div>
+                 
+                 <h4 className="text-slate-400 font-mono text-xs mb-2">SKILL_ID_{idx + 100}</h4>
+                 <div className="text-xl font-bold text-white mb-4">{skill.name}</div>
+                 
+                 {/* Digital Progress Bar */}
+                 <div className="flex items-center gap-3">
+                    <div className="flex-1 h-2 bg-slate-800 rounded-full overflow-hidden">
+                       <motion.div 
+                         initial={{ width: 0 }}
+                         animate={{ width: `${skill.level}%` }}
+                         transition={{ duration: 1, delay: 0.5 }}
+                         className="h-full bg-blue-500 relative"
+                       >
+                          <div className="absolute right-0 top-0 bottom-0 w-1 bg-white animate-pulse"></div>
+                       </motion.div>
+                    </div>
+                    <span className="font-mono text-blue-400">{skill.level}%</span>
+                 </div>
+                 
+                 <div className="mt-4 flex gap-2">
+                   <CheckCircle2 size={14} className="text-green-500" />
+                   <span className="text-xs text-slate-500">Certified Proficient</span>
+                 </div>
+              </motion.div>
+            ))}
+         </div>
       </div>
     </div>
   );
@@ -508,9 +702,10 @@ const App: React.FC = () => {
       
       <TruckAnimation trigger={isTransitioning} onComplete={onTransitionComplete} />
 
-      {/* Sidebar Navigation */}
+      {/* Sidebar Navigation (Desktop) */}
       <aside className="hidden md:flex w-24 flex-col items-center py-8 border-r border-slate-800 bg-slate-950/90 z-50 relative">
-         <div className="mb-12 w-12 h-12 bg-schneider-500 rounded-lg flex items-center justify-center text-slate-900 font-black text-xl shadow-[0_0_20px_#3dcd58]">
+         <div className="mb-12 w-12 h-12 bg-schneider-500 rounded-lg flex items-center justify-center text-slate-900 font-black text-xl shadow-[0_0_20px_#3dcd58] relative overflow-hidden">
+           <div className="absolute inset-0 bg-white/20 animate-pulse"></div>
            A
          </div>
 
@@ -532,7 +727,7 @@ const App: React.FC = () => {
                   </div>
                   
                   {/* Tooltip */}
-                  <div className="absolute left-16 top-1/2 -translate-y-1/2 bg-slate-800 text-white text-xs font-mono px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none border border-slate-700">
+                  <div className="absolute left-16 top-1/2 -translate-y-1/2 bg-slate-800 text-white text-xs font-mono px-2 py-1 rounded opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none border border-slate-700 z-50 shadow-xl">
                     {item.label}
                   </div>
 
@@ -546,21 +741,22 @@ const App: React.FC = () => {
          </nav>
 
          <div className="flex flex-col gap-4 text-slate-500">
-            <Wifi size={20} />
+            <Wifi size={20} className="animate-pulse" />
             <Battery size={20} />
          </div>
       </aside>
 
       {/* Mobile Navigation Bottom */}
-      <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-slate-950 border-t border-slate-800 z-50 flex justify-around items-center px-4">
+      <div className="md:hidden fixed bottom-0 left-0 right-0 h-16 bg-slate-950 border-t border-slate-800 z-50 flex justify-around items-center px-4 backdrop-blur-lg bg-slate-950/90">
         {NAV_ITEMS.map((item) => {
             const Icon = {
               LayoutDashboard, Truck, PackageCheck, GraduationCap
             }[item.icon] as any;
             const isActive = activeSection === item.id;
             return (
-              <button key={item.id} onClick={() => handleNavClick(item.id)} className={`${isActive ? 'text-schneider-500' : 'text-slate-500'}`}>
-                 <Icon size={24} />
+              <button key={item.id} onClick={() => handleNavClick(item.id)} className={`flex flex-col items-center gap-1 ${isActive ? 'text-schneider-500' : 'text-slate-500'}`}>
+                 <Icon size={20} />
+                 <span className="text-[10px] font-mono">{item.label.split(' ')[0]}</span>
               </button>
             )
         })}
@@ -570,33 +766,33 @@ const App: React.FC = () => {
       <main className="flex-1 relative flex flex-col h-full overflow-hidden">
         
         {/* Header */}
-        <header className="h-16 border-b border-slate-800 bg-slate-950/50 backdrop-blur-sm flex items-center justify-between px-8 z-40">
+        <header className="h-14 md:h-16 border-b border-slate-800 bg-slate-950/50 backdrop-blur-sm flex items-center justify-between px-4 md:px-8 z-40">
            <div className="flex items-center gap-4">
               <div className="hidden md:block text-xs font-mono text-slate-500">
                  SYSTEM: <span className="text-schneider-500">ONLINE</span>
               </div>
               <div className="h-4 w-[1px] bg-slate-800 hidden md:block"></div>
-              <div className="text-sm font-mono text-white flex items-center gap-2">
+              <div className="text-xs md:text-sm font-mono text-white flex items-center gap-2">
                  <span className="text-schneider-500">///</span> {activeSection}
               </div>
            </div>
            <div className="flex items-center gap-4">
-              <div className="text-xs font-mono text-slate-500 hidden md:block">
+              <div className="text-[10px] md:text-xs font-mono text-slate-500 hidden md:block">
                  LAT: 12.9716° N | LON: 77.5946° E
               </div>
-              <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse"></div>
+              <div className="w-2 h-2 bg-red-500 rounded-full animate-pulse shadow-[0_0_10px_red]"></div>
            </div>
         </header>
 
-        {/* Scrollable Content */}
-        <div className="flex-1 overflow-y-auto custom-scroll p-4 md:p-12 pb-32 relative z-30">
+        {/* Scrollable Content - Added extra bottom padding for mobile to clear trucks + nav */}
+        <div className="flex-1 overflow-y-auto custom-scroll p-4 md:p-12 pb-48 md:pb-32 relative z-30">
           <AnimatePresence mode='wait'>
             <motion.div
               key={activeSection}
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -20 }}
-              transition={{ duration: 0.4 }}
+              initial={{ opacity: 0, y: 20, scale: 0.98 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: -20, scale: 0.98 }}
+              transition={{ duration: 0.3 }}
               className="max-w-6xl mx-auto"
             >
               {renderContent()}
